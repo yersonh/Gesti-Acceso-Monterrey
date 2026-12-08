@@ -190,7 +190,7 @@ class UsuarioModel {
                     ':proveniencia'           => $ciudadanoCore['proveniencia']           ?? $data['proveniencia'] ?? null,
                     ':whatsapp'               => $ciudadanoCore['whatsapp']               ?? $data['whatsapp']     ?? null,
                     ':usuario_id'             => $idUsuario,
-                    ':activo'                 => $ciudadanoCore['activo'] ?? true,
+                    ':activo'                 => ($ciudadanoCore['activo'] ?? true) ? 'true' : 'false',
                 ]);
             }
 

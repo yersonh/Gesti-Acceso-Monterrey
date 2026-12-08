@@ -195,7 +195,7 @@ class RecepcionModel {
                     ':direccion'              => $ciudadanoCore['direccion']             ?? $datos['direccion']    ?? null,
                     ':proveniencia'           => $ciudadanoCore['proveniencia']          ?? $datos['proveniencia'] ?? null,
                     ':whatsapp'               => $ciudadanoCore['whatsapp']              ?? $datos['whatsapp']     ?? null,
-                    ':activo'                 => $ciudadanoCore['activo'] ?? true,
+                    ':activo'                 => ($ciudadanoCore['activo'] ?? true) ? 'true' : 'false',
                 ]);
 
                 $ciudadanoId = (int)$ciudadanoCore['id'];

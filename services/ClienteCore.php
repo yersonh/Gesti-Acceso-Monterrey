@@ -122,6 +122,21 @@ class ClienteCore
         return $this->request('POST', 'ciudadanos', $datosPersonales);
     }
 
+    public function obtenerFuncionario(int $idFuncionario): array
+    {
+        return $this->request('GET', "funcionarios/{$idFuncionario}");
+    }
+
+    public function actualizarFuncionario(int $idFuncionario, array $datos): array
+    {
+        return $this->request('PUT', "funcionarios/{$idFuncionario}", $datos);
+    }
+
+    public function actualizarPersona(int $idPersona, array $datosPersonales): array
+    {
+        return $this->request('PUT', "personas/{$idPersona}", $datosPersonales);
+    }
+
     // Actualiza un ciudadano existente en Core y devuelve el objeto completo actualizado
     public function actualizarCiudadano(int $idCiudadano, array $datosPersonales): array
     {

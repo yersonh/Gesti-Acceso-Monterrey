@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../services/ClienteCore.php';
+
 class AdminController
 {
     // ─── Guard ────────────────────────────────────────────────────────────────
@@ -516,29 +518,57 @@ class AdminController
                         throw new InvalidArgumentException('Tipo de identificación inválido.');
                     }
 
+                    $datos = [
+                        'nombres'               => trim($_POST['nombres'] ?? ''),
+                        'apellidos'             => trim($_POST['apellidos'] ?? ''),
+                        'tipo_identificacion'   => $_POST['tipo_identificacion'],
+                        'numero_identificacion' => trim($_POST['numero_identificacion'] ?? ''),
+                        'telefono'              => trim($_POST['telefono'] ?? '') ?: null,
+                        'email'                 => trim($_POST['email'] ?? ''),
+                    ];
+                    $cargo = trim($_POST['cargo'] ?? '');
+
+                    if (!$datos['nombres'] || !$datos['apellidos'] || !$datos['numero_identificacion'] || !$cargo) {
+                        throw new InvalidArgumentException('Complete los campos obligatorios.');
+                    }
+                    if (!filter_var($datos['email'], FILTER_VALIDATE_EMAIL)) {
+                        throw new InvalidArgumentException('El correo electrónico no es válido.');
+                    }
+
+                    // Core es la fuente de verdad: primero se guarda allá y luego en la copia local
+                    $core     = new ClienteCore();
+                    $enCore   = $core->obtenerFuncionario($id);
+                    $paraCore = $datos;
+                    $paraCore['tipo_identificacion_id'] = $core->idTipoIdentificacion($datos['tipo_identificacion']);
+                    unset($paraCore['tipo_identificacion']);
+
+                    $core->actualizarPersona((int)$enCore['persona_id'], $paraCore);
+                    $core->actualizarFuncionario($id, ['cargo' => $cargo]);
+
                     $stmt = $pdo->prepare("
-                        UPDATE funcionarios SET
+                        UPDATE funcionarios_cache SET
                             nombres               = :n,
                             apellidos             = :ap,
                             tipo_identificacion   = :ti,
                             numero_identificacion = :ni,
                             telefono              = :tel,
                             email                 = :em,
-                            cargo                 = :cargo
+                            cargo                 = :cargo,
+                            synced_at             = CURRENT_TIMESTAMP
                         WHERE id_funcionario = :id
                     ");
                     $stmt->execute([
-                        ':n'    => trim($_POST['nombres']),
-                        ':ap'   => trim($_POST['apellidos']),
-                        ':ti'   => $_POST['tipo_identificacion'],
-                        ':ni'   => trim($_POST['numero_identificacion']),
-                        ':tel'  => trim($_POST['telefono'] ?? ''),
-                        ':em'   => trim($_POST['email']),
-                        ':cargo'=> trim($_POST['cargo']),
+                        ':n'    => $datos['nombres'],
+                        ':ap'   => $datos['apellidos'],
+                        ':ti'   => $datos['tipo_identificacion'],
+                        ':ni'   => $datos['numero_identificacion'],
+                        ':tel'  => $datos['telefono'],
+                        ':em'   => $datos['email'],
+                        ':cargo'=> $cargo,
                         ':id'   => $id,
                     ]);
 
-                    Auditoria::registrar('EDITAR_FUNCIONARIO', "Funcionario editado: {$_POST['nombres']} {$_POST['apellidos']}", 'funcionarios', $id);
+                    Auditoria::registrar('EDITAR_FUNCIONARIO', "Funcionario editado: {$datos['nombres']} {$datos['apellidos']}", 'funcionarios_cache', $id);
                     $_SESSION['flash_mensaje'] = 'Funcionario actualizado correctamente.';
 
                 } elseif ($accion === 'toggle_activo') {
@@ -546,23 +576,23 @@ class AdminController
                     $activo = (bool)($_POST['activo'] ?? 0);
                     if (!$id) throw new InvalidArgumentException('ID inválido.');
 
-                    $stmtNomF = $pdo->prepare("SELECT nombres||' '||apellidos AS nombre FROM funcionarios WHERE id_funcionario = :id");
+                    $stmtNomF = $pdo->prepare("SELECT nombres||' '||apellidos AS nombre FROM funcionarios_cache WHERE id_funcionario = :id");
                     $stmtNomF->execute([':id' => $id]);
                     $nombreF = $stmtNomF->fetchColumn() ?: "id=$id";
 
-                    $stmt = $pdo->prepare("UPDATE funcionarios SET activo = :a WHERE id_funcionario = :id");
+                    $stmt = $pdo->prepare("UPDATE funcionarios_cache SET activo = :a WHERE id_funcionario = :id");
                     $stmt->execute([':a' => $activo ? 'true' : 'false', ':id' => $id]);
 
                     Auditoria::registrar(
                         $activo ? 'ACTIVAR_FUNCIONARIO' : 'DESACTIVAR_FUNCIONARIO',
                         ($activo ? 'Funcionario activado' : 'Funcionario desactivado') . ": $nombreF",
-                        'funcionarios',
+                        'funcionarios_cache',
                         $id
                     );
                     $_SESSION['flash_mensaje'] = $activo ? 'Funcionario activado.' : 'Funcionario desactivado.';
                 }
 
-            } catch (InvalidArgumentException $e) {
+            } catch (InvalidArgumentException | CoreValidationException $e) {
                 if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
                 $_SESSION['flash_error'] = $e->getMessage();
             } catch (Exception $e) {
@@ -1009,13 +1039,13 @@ class AdminController
                     $activo = (bool)($_POST['activo'] ?? 0);
                     if (!$id) throw new InvalidArgumentException('ID inválido.');
 
-                    $stmt = $pdo->prepare("UPDATE ciudadanos SET activo = :a WHERE id_ciudadano = :id");
+                    $stmt = $pdo->prepare("UPDATE ciudadanos_cache SET activo = :a WHERE id_ciudadano = :id");
                     $stmt->execute([':a' => $activo ? 'true' : 'false', ':id' => $id]);
 
                     Auditoria::registrar(
                         $activo ? 'ACTIVAR_CIUDADANO' : 'DESACTIVAR_CIUDADANO',
                         ($activo ? 'Activación' : 'Desactivación') . " de ciudadano id=$id",
-                        'ciudadanos',
+                        'ciudadanos_cache',
                         $id
                     );
                     $_SESSION['flash_mensaje'] = $activo ? 'Ciudadano activado.' : 'Ciudadano desactivado.';

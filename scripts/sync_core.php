@@ -146,7 +146,7 @@ class SyncRunner
                 ':id' => $dep['id'],
                 ':nombre' => $dep['nombre'],
                 ':descripcion' => $dep['descripcion'] ?? null,
-                ':activo' => $dep['activo'] ?? true,
+                ':activo' => ($dep['activo'] ?? true) ? 'true' : 'false',
             ]);
             $contador++;
         }
@@ -175,7 +175,8 @@ class SyncRunner
                 telefono = EXCLUDED.telefono,
                 email = EXCLUDED.email,
                 cargo = EXCLUDED.cargo,
-                activo = EXCLUDED.activo,
+                -- una desactivación hecha en este sistema se conserva
+                activo = funcionarios_cache.activo AND EXCLUDED.activo,
                 synced_at = CURRENT_TIMESTAMP
         ");
 
@@ -204,7 +205,7 @@ class SyncRunner
                 ':telefono' => $persona['telefono'] ?? null,
                 ':email' => $persona['email'] ?? null,
                 ':cargo' => $func['cargo'] ?? null,
-                ':activo' => $func['activo'] ?? true,
+                ':activo' => ($func['activo'] ?? true) ? 'true' : 'false',
             ]);
 
             if (!empty($func['dependencia_id'])) {
@@ -249,7 +250,8 @@ class SyncRunner
                 direccion = EXCLUDED.direccion,
                 proveniencia = EXCLUDED.proveniencia,
                 whatsapp = EXCLUDED.whatsapp,
-                activo = EXCLUDED.activo,
+                -- una desactivación hecha en este sistema se conserva
+                activo = ciudadanos_cache.activo AND EXCLUDED.activo,
                 synced_at = CURRENT_TIMESTAMP
         ");
 
@@ -266,7 +268,7 @@ class SyncRunner
                 ':direccion' => $ciu['direccion'] ?? null,
                 ':proveniencia' => $ciu['proveniencia'] ?? null,
                 ':whatsapp' => $ciu['whatsapp'] ?? null,
-                ':activo' => $ciu['activo'] ?? true,
+                ':activo' => ($ciu['activo'] ?? true) ? 'true' : 'false',
             ]);
             $contador++;
         }
