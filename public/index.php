@@ -17,7 +17,6 @@ define('BASE_PATH', dirname(__DIR__));
 define('BASE_URL',  '/');
 
 // ── Base de datos primero: el session handler la necesita ─────────────────────
-require_once BASE_PATH . '/config/demo.php';     // aviso de demostración (DEMO_MODE)
 require_once BASE_PATH . '/config/database.php';
 require_once BASE_PATH . '/config/session_handler.php'; // registra sesiones en PostgreSQL
 session_start();                                         // ahora las sesiones sobreviven reinicios
