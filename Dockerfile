@@ -43,6 +43,10 @@ RUN composer dump-autoload --no-dev --optimize \
     && mkdir -p storage/cache storage/logs uploads \
     && chown -R www-data:www-data /app
 
+# nginx corre como www-data: sin esto no puede usar sus archivos temporales y las
+# respuestas grandes (PDF, Excel) llegan cortadas
+RUN chown -R www-data:www-data /var/lib/nginx
+
 # Copiar configuraciones del servidor
 COPY docker/nginx.conf.template /etc/nginx/nginx.conf.template
 COPY docker/supervisord.conf    /etc/supervisor/conf.d/supervisord.conf
